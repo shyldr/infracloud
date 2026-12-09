@@ -1,0 +1,85 @@
+! ============================================================
+! CML edge-router (IOSv / CSR1000v) - voorbeeldconfiguratie
+! Pas interfaces en IP-adressen aan aan de topologie van het CML-lab.
+!
+!   [External Connector / NAT]
+!            |  Gi0/0 (outside, DHCP)
+!         [Router R1]
+!            |  Gi0/1 (inside) 192.168.10.1/24
+!         [Switch]
+!            |
+!   [Ubuntu server] 192.168.10.10  (flask_app :5050 HTTP, flask_app_login :5555 HTTPS)
+! ============================================================
+enable
+configure terminal
+hostname R1
+no ip domain-lookup
+!
+! --- Basis-hardening ---
+service password-encryption
+enable secret Cisco123!
+username admin privilege 15 secret Admin123!
+ip domain-name lab.local
+crypto key generate rsa modulus 2048
+ip ssh version 2
+line vty 0 4
+ transport input ssh
+ login local
+ exec-timeout 10 0
+exit
+!
+! --- Interfaces ---
+interface GigabitEthernet0/0
+ description OUTSIDE naar External Connector
+ ip address dhcp
+ ip nat outside
+ ip access-group OUTSIDE-IN in
+ no shutdown
+exit
+interface GigabitEthernet0/1
+ description INSIDE LAN servers
+ ip address 192.168.10.1 255.255.255.0
+ ip nat inside
+ no shutdown
+exit
+!
+! --- DHCP voor clients in het LAN (server heeft statisch IP) ---
+ip dhcp excluded-address 192.168.10.1 192.168.10.20
+ip dhcp pool LAN
+ network 192.168.10.0 255.255.255.0
+ default-router 192.168.10.1
+ dns-server 8.8.8.8 1.1.1.1
+exit
+!
+! --- NAT: LAN naar internet (apt, pip, git, docker pull, weer-API) ---
+access-list 1 permit 192.168.10.0 0.0.0.255
+ip nat inside source list 1 interface GigabitEthernet0/0 overload
+!
+! --- Port forwarding: apps extern bereikbaar maken ---
+ip nat inside source static tcp 192.168.10.10 5050 interface GigabitEthernet0/0 5050
+ip nat inside source static tcp 192.168.10.10 5555 interface GigabitEthernet0/0 5555
+!
+! --- Security: enkel de nodige poorten van buitenaf toelaten ---
+ip access-list extended OUTSIDE-IN
+ remark Flask-applicaties
+ permit tcp any any eq 5050
+ permit tcp any any eq 5555
+ remark SSH naar de router zelf (beheer)
+ permit tcp any any eq 22
+ remark Antwoordverkeer op sessies van binnenuit
+ permit tcp any any established
+ permit udp any eq domain any
+ permit udp any eq bootps any eq bootpc
+ permit icmp any any echo-reply
+ permit icmp any any unreachable
+ permit icmp any any time-exceeded
+ deny   ip any any log
+exit
+!
+end
+write memory
+!
+! --- Verificatie ---
+! show ip interface brief
+! show ip nat translations
+! show access-lists OUTSIDE-IN

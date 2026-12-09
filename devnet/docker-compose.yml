@@ -1,0 +1,24 @@
+services:
+  flask_app:
+    build: ./flask_app
+    image: flask_app:latest
+    container_name: flask_app
+    ports:
+      - "5050:5050"
+    restart: unless-stopped
+
+  flask_app_login:
+    build: ./flask_app_login
+    image: flask_app_login:latest
+    container_name: flask_app_login
+    ports:
+      - "5555:5555"
+    environment:
+      # Wordt door deploy_docker.sh in .env gezet
+      - SECRET_KEY=${SECRET_KEY:?SECRET_KEY ontbreekt}
+    volumes:
+      - login_data:/home/flask_app_login/data
+    restart: unless-stopped
+
+volumes:
+  login_data:

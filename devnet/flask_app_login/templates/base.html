@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}flask_app_login{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <nav>
+    <a href="/">Home</a>
+    {% if session.username %}
+      <a href="/account">Account</a> <a href="/password">Wachtwoord wijzigen</a> <a href="/logout">Uitloggen</a>
+    {% else %}
+      <a href="/login">Login</a> <a href="/signup">Registreren</a>
+    {% endif %}
+  </nav>
+  {% for msg in get_flashed_messages() %}<div class="flash">{{ msg }}</div>{% endfor %}
+  {% block content %}{% endblock %}
+  <p><small>Called via IP Gateway: {{ request.remote_addr }}</small></p>
+</body>
+</html>

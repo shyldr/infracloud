@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Welkom, {{ user.USERNAME }}!</h1>
+<div class="card">
+  <table>
+    <tr><th>username</th><td>{{ user.USERNAME }}</td></tr>
+    <tr><th>account_created</th><td>{{ user.ACCOUNT_CREATED }}</td></tr>
+    <tr><th>last_login</th><td>{{ user.LAST_LOGIN or "-" }}</td></tr>
+    <tr><th>num_logins</th><td>{{ user.NUM_LOGINS }}</td></tr>
+  </table>
+</div>
+<p><a href="/password">Wachtwoord wijzigen</a> · <a href="/logout">Uitloggen</a></p>
+{% endblock %}

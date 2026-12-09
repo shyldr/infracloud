@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>flask_app_login</h1>
+<div class="card">
+  <h2>Webapplicatie (salted hash)</h2>
+  <p><a href="/signup">Account aanmaken</a> · <a href="/login">Inloggen</a></p>
+</div>
+<div class="card">
+  <h2>API-endpoints (Lab 6.5.10)</h2>
+  <ul>
+    <li><a href="/signup/v1">/signup/v1</a> – <a href="/login/v1">/login/v1</a> (plaintext, onveilig)</li>
+    <li><a href="/signup/v2">/signup/v2</a> – <a href="/login/v2">/login/v2</a> (salted hash)</li>
+    <li>/delete/all (alle testrecords wissen)</li>
+  </ul>
+</div>
+{% endblock %}

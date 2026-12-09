@@ -1,0 +1,13 @@
+{% if weather %}
+  <p><strong>{{ weather.description }}</strong>, {{ weather.temperature }} °C</p>
+  <p>Luchtvochtigheid: {{ weather.humidity }}% · Wind: {{ weather.wind }} km/u</p>
+{% else %}
+  <p>Weerdata niet beschikbaar (heeft de server internettoegang?).</p>
+{% endif %}
+<form method="get">
+  <input name="city" placeholder="Stad" value="{{ city }}">
+  <input name="lat" placeholder="Lat" value="{{ lat }}" size="8">
+  <input name="lon" placeholder="Lon" value="{{ lon }}" size="8">
+  <button type="submit">Toon</button>
+</form>
+<small>Bron: Open-Meteo API</small>

@@ -1,0 +1,7 @@
+body { background: lightsteelblue; font-family: Arial, sans-serif; max-width: 900px; margin: 2rem auto; padding: 0 1rem; color: #1d2733; }
+nav a { margin-right: 1rem; }
+.card { background: #fff; border-radius: 8px; padding: 1rem 1.25rem; margin-bottom: 1rem; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+#map { height: 380px; border-radius: 8px; }
+#clock { font-size: 1.4rem; }
+form input { padding: .3rem; }
+small { color: #4a5563; }

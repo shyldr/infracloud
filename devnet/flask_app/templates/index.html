@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Flask Microweb App</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+</head>
+<body>
+  {% include "_nav.html" %}
+  <h1>Called via IP Gateway: {{ request.remote_addr }}</h1>
+
+  <div class="card">
+    <h2>Current date and time</h2>
+    <p id="clock">{{ datetime_now }}</p>
+  </div>
+
+  <div class="card">
+    <h2>Weerbericht – {{ city }}</h2>
+    {% include "_weather.html" %}
+  </div>
+
+  <div class="card">
+    <h2>Landkaart – {{ city }}</h2>
+    <div id="map"></div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const map = L.map('map').setView([{{ lat }}, {{ lon }}], 12);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19, attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+    L.marker([{{ lat }}, {{ lon }}]).addTo(map).bindPopup({{ city|tojson }}).openPopup();
+
+    setInterval(() => {
+      document.getElementById('clock').textContent =
+        new Date().toLocaleString('nl-BE', { timeZone: 'Europe/Brussels' });
+    }, 1000);
+  </script>
+</body>
+</html>
