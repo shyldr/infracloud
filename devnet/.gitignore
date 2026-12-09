@@ -4,4 +4,15 @@ __pycache__/
 *.pyc
 data/
 *.db
+*.sqlite
+*.log
+*.pid
 .env
+*.env
+secret*
+*.pem
+*.key
+id_*
+*deploy_key*
+.git-credentials
+resultaten/

@@ -8,7 +8,7 @@
 set -euo pipefail
 
 BASE="${BASE:-$HOME/flask_deploy}"
-REPO_DIR="${REPO_DIR:-$BASE/repo}"
+APP_ROOT="${APP_ROOT:-$BASE/repo/devnet}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 bash "$SCRIPT_DIR/stop_apps.sh"
@@ -20,7 +20,7 @@ export DB_PATH="$BASE/data/user.db"
 start() {   # $1 = app, $2 = poort
   local APP=$1 PORT=$2
   echo "== Starten: $APP op poort $PORT"
-  cd "$REPO_DIR/$APP"
+  cd "$APP_ROOT/$APP"
   PORT=$PORT nohup "$BASE/venvs/$APP/bin/python" "$APP.py" \
       > "$BASE/logs/$APP.log" 2>&1 &
   echo $! > "$BASE/run/$APP.pid"

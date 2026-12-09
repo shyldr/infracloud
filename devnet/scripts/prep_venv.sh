@@ -9,12 +9,12 @@
 #   4. installeert Flask + dependencies uit requirements.txt
 #   5. maakt eenmalig een SECRET_KEY aan (buiten de repository, chmod 600)
 #
-# Gebruik:  bash prep_venv.sh            (vanuit de map scripts/ van de repo)
+# Gebruik:  bash prep_venv.sh   (wordt door remote_deploy.sh aangeroepen)
 # =====================================================================
 set -euo pipefail
 
 BASE="${BASE:-$HOME/flask_deploy}"              # alles van de deployment
-REPO_DIR="${REPO_DIR:-$BASE/repo}"              # git clone van GitHub
+APP_ROOT="${APP_ROOT:-$BASE/repo/devnet}"       # map met flask_app/ en flask_app_login/
 VENV_DIR="$BASE/venvs"                          # venvs NIET in de repo
 APPS=(flask_app flask_app_login)
 
@@ -37,7 +37,7 @@ chmod 700 "$BASE/data"
 
 echo "== [prep] 3+4. venv per app + dependencies"
 for APP in "${APPS[@]}"; do
-  REQ="$REPO_DIR/$APP/requirements.txt"
+  REQ="$APP_ROOT/$APP/requirements.txt"
   [ -f "$REQ" ] || { echo "   FOUT: $REQ niet gevonden (eerst git clone?)"; exit 1; }
   if [ ! -x "$VENV_DIR/$APP/bin/python" ]; then
     echo "   venv aanmaken: $VENV_DIR/$APP"
