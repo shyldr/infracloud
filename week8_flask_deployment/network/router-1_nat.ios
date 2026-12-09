@@ -1,0 +1,41 @@
+! =====================================================================
+! router-1 (IOL-XE) - Dynamic NAT (PAT) + Static PAT voor week 8
+!
+!  extern  Ethernet0/0  10.10.20.1  (ip nat outside)  -> External Connector
+!  intern  Ethernet0/1  10.123.0.1/24 (ip nat inside) -> SW2 -> ubuntu-te 10.123.0.254
+!
+!  Extern                    Intern                    Doel
+!  10.10.20.1:2222   ->  10.123.0.254:22     SSH naar ubuntu-te (beheer/deployment)
+!  10.10.20.1:50505  ->  10.123.0.254:5050   flask_app  (5050 is gereserveerd in CML)
+!  10.10.20.1:5555  ->  10.123.0.254:5555   flask_app_login (HTTPS)
+! =====================================================================
+configure terminal
+!
+! --- Interfaces: inside/outside markeren ---
+interface Ethernet0/0
+ ip nat outside
+interface Ethernet0/1
+ ip nat inside
+exit
+!
+! --- Dynamic NAT (PAT/overload): intern netwerk -> internet ---
+!     nodig voor apt, pip, git clone en de weer-API op ubuntu-te
+ip access-list standard NAT_INSIDE
+ 10 permit 10.123.0.0 0.0.0.255
+exit
+ip nat inside source list NAT_INSIDE interface Ethernet0/0 overload
+!
+! --- Static PAT (port forwarding): apps en SSH extern bereikbaar ---
+ip nat inside source static tcp 10.123.0.254 22   interface Ethernet0/0 2222
+ip nat inside source static tcp 10.123.0.254 5050 interface Ethernet0/0 50505
+ip nat inside source static tcp 10.123.0.254 5555 interface Ethernet0/0 5555
+!
+end
+write memory
+!
+! --- Verificatie ---
+! show running-config | include ip nat
+! show ip nat translations
+! show ip nat statistics
+! show ip route
+! ping 8.8.8.8 source Ethernet0/1

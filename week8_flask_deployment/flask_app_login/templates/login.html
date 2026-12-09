@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Inloggen</h1>
+<form method="post">
+  <input name="username" placeholder="Gebruikersnaam" required>
+  <input name="password" type="password" placeholder="Wachtwoord" required>
+  <button type="submit">Login</button>
+</form>
+<p>Nog geen account? <a href="/signup">Registreren</a></p>
+{% endblock %}

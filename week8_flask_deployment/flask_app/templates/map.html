@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <title>Landkaart</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+</head>
+<body>
+  {% include "_nav.html" %}
+  <h1>Landkaart (OpenStreetMap)</h1>
+  <div class="card">
+    <div id="map"></div>
+    <p><button onclick="showCurrentLocation()">Toon mijn locatie</button>
+       <small>(geolocatie werkt enkel via HTTPS of localhost)</small></p>
+  </div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const map = L.map('map').setView([{{ lat }}, {{ lon }}], 12);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19, attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+    L.marker([{{ lat }}, {{ lon }}]).addTo(map).bindPopup({{ city|tojson }});
+
+    function showCurrentLocation() {
+      if (!("geolocation" in navigator)) { alert("Geolocation wordt niet ondersteund."); return; }
+      navigator.geolocation.getCurrentPosition(pos => {
+        const p = [pos.coords.latitude, pos.coords.longitude];
+        map.setView(p, 13);
+        L.marker(p).addTo(map).bindPopup("Jouw locatie").openPopup();
+      });
+    }
+  </script>
+</body>
+</html>

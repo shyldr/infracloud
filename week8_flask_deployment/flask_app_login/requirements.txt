@@ -1,0 +1,2 @@
+flask>=3.0
+cryptography>=42   # nodig voor ssl_context="adhoc" (HTTPS)

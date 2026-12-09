@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <title>Weerbericht</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  {% include "_nav.html" %}
+  <h1>Weerbericht – {{ city }}</h1>
+  <div class="card">{% include "_weather.html" %}</div>
+</body>
+</html>
