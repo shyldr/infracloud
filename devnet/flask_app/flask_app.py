@@ -11,6 +11,16 @@ from flask import Flask, render_template, request
 
 microweb_app = Flask(__name__)
 
+# Versie van de app (bestand VERSION). Wordt gebruikt om een nieuwe deployment
+# zichtbaar te maken: VERSION wijzigen -> push naar GitHub -> opnieuw deployen.
+_VERSION_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "VERSION")
+APP_VERSION = open(_VERSION_FILE).read().strip() if os.path.exists(_VERSION_FILE) else "dev"
+
+
+@microweb_app.context_processor
+def inject_version():
+    return {"app_version": APP_VERSION}
+
 # Standaardlocatie: Brussel (aan te passen via ?city=..&lat=..&lon=..)
 DEFAULT_CITY = os.environ.get("CITY", "Brussel")
 DEFAULT_LAT = float(os.environ.get("LAT", "50.8503"))
@@ -91,7 +101,7 @@ def weather():
 
 @microweb_app.route("/health")
 def health():
-    return {"status": "ok"}
+    return {"status": "ok", "version": APP_VERSION}
 
 
 if __name__ == "__main__":

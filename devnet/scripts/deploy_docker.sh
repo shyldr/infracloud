@@ -1,42 +1,39 @@
 #!/usr/bin/env bash
-# Namiddag - Geautomatiseerde deployment met Docker vanuit GitHub
-# op de CML Linux-server.
-# Vereist: sudo bash prepare_server.sh --docker
-# Gebruik:  sudo bash deploy_docker.sh
-#           (andere repo: sudo REPO_URL=https://github.com/<account>/<repo>.git SUBDIR=<map> bash deploy_docker.sh)
+# Deel 2 - stap 5: geautomatiseerde deployment (Docker) op ubuntu-te.
+#  1. prep-script uitvoeren (Docker aanwezig + actief)
+#  2. laatste versie ophalen uit GitHub
+#  3. Docker-images bouwen
+#  4. vorige containers stoppen en verwijderen
+#  5. nieuwe containers starten met port mapping
+# Uitvoeren als gewone gebruiker (cisco):  bash deploy_docker.sh
 set -euo pipefail
+cd "$(dirname "$0")"; source ./common.sh
+D="sudo docker"
 
-[ "$(id -u)" -eq 0 ] || { echo "Voer uit met sudo."; exit 1; }
-REPO_URL="${REPO_URL:-https://github.com/shyldr/infracloud.git}"
-BRANCH="${BRANCH:-main}"
-SUBDIR="${SUBDIR:-devnet}"          # map in de repo waarin docker-compose.yml staat
-REPO_DIR=/opt/infracloud-docker
+echo ">> [1/5] Prep-script uitvoeren"
+sudo BASE="$BASE" bash ./prep_docker.sh
+bash ./stop_venv.sh || true            # venv-versie van deel 1 vrijgeven (zelfde poorten)
 
-command -v docker >/dev/null || { echo "Docker ontbreekt: voer eerst prepare_server.sh --docker uit."; exit 1; }
+echo ">> [2/5] GitHub"
+fetch_repo
+secret_env
+TAG="$(git -C "$REPO_DIR" rev-parse --short HEAD)"
 
-# venv-services van de voormiddag stoppen (zelfde poorten)
-systemctl disable --now flask_app flask_app_login 2>/dev/null || true
+echo ">> [3/5] Images bouwen (tag latest + $TAG)"
+$D build -q -t flask_app:latest       -t "flask_app:$TAG"       "$REPO_DIR/flask_app"
+$D build -q -t flask_app_login:latest -t "flask_app_login:$TAG" "$REPO_DIR/flask_app_login"
 
-echo ">> Code ophalen uit $REPO_URL ($BRANCH)"
-if [ -d "$REPO_DIR/.git" ]; then
-  git -C "$REPO_DIR" fetch --all && git -C "$REPO_DIR" reset --hard "origin/$BRANCH"
-else
-  git clone --branch "$BRANCH" "$REPO_URL" "$REPO_DIR"
-fi
-cd "$REPO_DIR/$SUBDIR"
+echo ">> [4/5] Vorige containers stoppen en verwijderen"
+for C in flask_app flask_app_login; do
+  $D rm -f "$C" >/dev/null 2>&1 && echo "   $C verwijderd" || echo "   $C bestond niet"
+done
 
-if [ ! -f .env ]; then
-  echo "SECRET_KEY=$(python3 -c 'import secrets; print(secrets.token_hex(32))')" > .env
-  chmod 600 .env
-fi
+echo ">> [5/5] Containers starten met port mapping"
+$D run -d --name flask_app --restart unless-stopped -p 5050:5050 flask_app:latest
+$D run -d --name flask_app_login --restart unless-stopped -p 5555:5555 \
+   --env-file "$BASE/.env" -v login_data:/home/flask_app_login/data flask_app_login:latest
 
-COMPOSE="docker compose"
-$COMPOSE version >/dev/null 2>&1 || COMPOSE="docker-compose"
-
-echo ">> Images bouwen en containers starten"
-$COMPOSE up -d --build
-$COMPOSE ps
-docker image ls | grep -E "flask_app|REPOSITORY"
-
-IP=$(hostname -I | awk '{print $1}')
-echo ">> Deployment klaar: http://$IP:5050  en  https://$IP:5555"
+sleep 5
+$D ps --filter name=flask_app --format 'table {{.Names}}\t{{.Image}}\t{{.Status}}\t{{.Ports}}'
+$D image prune -f >/dev/null
+echo ">> Deployment (Docker) klaar: http://10.123.0.254:5050  https://10.123.0.254:5555"

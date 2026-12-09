@@ -1,68 +1,34 @@
 #!/usr/bin/env bash
-# Voormiddag - Geautomatiseerde deployment (venv + systemd) vanuit GitHub
-# op de CML Linux-server.
-# Vereist: sudo bash prepare_server.sh
-# Gebruik:  sudo bash deploy_venv.sh
-#           (andere repo: sudo REPO_URL=https://github.com/<account>/<repo>.git SUBDIR=<map> bash deploy_venv.sh)
+# Deel 1 - stap 5: geautomatiseerde deployment (Python venv) op ubuntu-te.
+#  1. laatste versie ophalen uit GitHub
+#  2. prep-script uitvoeren (mappen, venv, requirements)
+#  3. beide Flask-apps starten in hun venv (nohup, log + pid)
+# Uitvoeren als gewone gebruiker (cisco), NIET met sudo:  bash deploy_venv.sh
 set -euo pipefail
+cd "$(dirname "$0")"; source ./common.sh
 
-[ "$(id -u)" -eq 0 ] || { echo "Voer uit met sudo."; exit 1; }
-REPO_URL="${REPO_URL:-https://github.com/shyldr/infracloud.git}"
-BRANCH="${BRANCH:-main}"
-SUBDIR="${SUBDIR:-devnet}"          # map in de repo waarin de apps staan
-REPO_DIR=/opt/infracloud
-DEST="$REPO_DIR/$SUBDIR"
-
-echo ">> Code ophalen uit $REPO_URL ($BRANCH)"
-if [ -d "$REPO_DIR/.git" ]; then
-  git -C "$REPO_DIR" fetch --all && git -C "$REPO_DIR" reset --hard "origin/$BRANCH"
-else
-  git clone --branch "$BRANCH" "$REPO_URL" "$REPO_DIR"
-fi
-
-# Secret key eenmalig genereren en veilig bewaren
-ENV_FILE=/etc/flaskapps.env
-if [ ! -f "$ENV_FILE" ]; then
-  echo "SECRET_KEY=$(python3 -c 'import secrets; print(secrets.token_hex(32))')" > "$ENV_FILE"
-  echo "DB_PATH=$DEST/flask_app_login/data/user.db" >> "$ENV_FILE"
-  chmod 600 "$ENV_FILE"
-fi
+mkdir -p "$BASE"
+fetch_repo
+echo ">> Prep-script uitvoeren"
+sudo BASE="$BASE" bash ./prep_venv.sh
+secret_env
 
 for APP in flask_app flask_app_login; do
-  echo ">> venv + dependencies voor $APP"
-  python3 -m venv "$DEST/$APP/venv"
-  "$DEST/$APP/venv/bin/python" -m pip install --quiet --upgrade pip
-  "$DEST/$APP/venv/bin/python" -m pip install --quiet -r "$DEST/$APP/requirements.txt"
-  mkdir -p "$DEST/$APP/data"
-
-  echo ">> systemd-service voor $APP"
-  cat > "/etc/systemd/system/$APP.service" <<EOF
-[Unit]
-Description=$APP (Flask, Python venv)
-After=network-online.target
-
-[Service]
-User=flask
-Group=flask
-WorkingDirectory=$DEST/$APP
-EnvironmentFile=$ENV_FILE
-ExecStart=$DEST/$APP/venv/bin/python $DEST/$APP/$APP.py
-Restart=always
-NoNewPrivileges=true
-ProtectSystem=full
-PrivateTmp=true
-
-[Install]
-WantedBy=multi-user.target
-EOF
+  PIDF="$BASE/run/$APP.pid"; LOG="$BASE/logs/$APP.log"
+  if [ -f "$PIDF" ] && kill -0 "$(cat "$PIDF")" 2>/dev/null; then
+    echo ">> Vorige $APP stoppen (PID $(cat "$PIDF"))"; kill "$(cat "$PIDF")"; sleep 1
+  fi
+  echo ">> $APP starten in venv $BASE/venvs/$APP"
+  cd "$REPO_DIR/$APP"
+  set -a; source "$BASE/.env"; set +a
+  DB_PATH="$BASE/data/login.db" nohup "$BASE/venvs/$APP/bin/python" "$APP.py" > "$LOG" 2>&1 &
+  echo $! > "$PIDF"
 done
 
-chown -R flask:flask "$DEST"
-systemctl daemon-reload
-systemctl enable flask_app flask_app_login
-systemctl restart flask_app flask_app_login
-
 sleep 3
-systemctl --no-pager status flask_app flask_app_login | grep -E "●|Active"
-IP=$(hostname -I | awk '{print $1}')
-echo ">> Deployment klaar: http://$IP:5050  en  https://$IP:5555"
+echo ">> Controle"
+for APP in flask_app flask_app_login; do
+  kill -0 "$(cat "$BASE/run/$APP.pid")" 2>/dev/null && echo "   $APP draait (PID $(cat "$BASE/run/$APP.pid"))" || { echo "   $APP FOUT, zie $BASE/logs/$APP.log"; tail -5 "$BASE/logs/$APP.log"; }
+done
+ss -lntp | grep -E ':(5050|5555) ' || true
+echo ">> Deployment (venv) klaar: http://10.123.0.254:5050  https://10.123.0.254:5555"

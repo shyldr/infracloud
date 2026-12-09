@@ -1,3 +1,6 @@
+# Alternatief voor scripts/deploy_docker.sh (zelfde images, poorten en volume):
+#   echo "SECRET_KEY=$(python3 -c 'import secrets;print(secrets.token_hex(32))')" > .env
+#   docker compose up -d --build
 services:
   flask_app:
     build: ./flask_app
@@ -13,9 +16,7 @@ services:
     container_name: flask_app_login
     ports:
       - "5555:5555"
-    environment:
-      # Wordt door deploy_docker.sh in .env gezet
-      - SECRET_KEY=${SECRET_KEY:?SECRET_KEY ontbreekt}
+    env_file: .env
     volumes:
       - login_data:/home/flask_app_login/data
     restart: unless-stopped

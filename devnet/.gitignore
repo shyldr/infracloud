@@ -1,7 +1,23 @@
+# Python / venv
 venv/
 .venv/
+.*_venv/
 __pycache__/
 *.pyc
+# Runtime-bestanden
+*.log
+*.pid
 data/
+# Geheimen en databases: NOOIT in GitHub
 *.db
+*.sqlite
+*.sqlite3
+login.db
 .env
+.env.*
+*.pem
+*.key
+*.crt
+id_rsa*
+id_ed25519*
+github_deploy*

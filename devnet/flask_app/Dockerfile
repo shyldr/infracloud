@@ -12,7 +12,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY ./static    ./static/
 COPY ./templates ./templates/
-COPY ./flask_app.py .
+COPY ./flask_app.py ./VERSION ./
 
 # Niet als root draaien (security)
 RUN useradd --create-home appuser
