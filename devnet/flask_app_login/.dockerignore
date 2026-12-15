@@ -1,6 +1,16 @@
+# .dockerignore = wat NIET naar de Docker-build gaat (de "build context").
+# Zo komen er geen databases, geheimen, venvs of logs IN het image terecht,
+# en blijft "COPY . ." klein en snel.
+*.db
+data/
 venv/
 .venv/
 __pycache__/
 *.pyc
-data/
+*.log
+*.pid
+.env
+*.env
 .git/
+Dockerfile
+.dockerignore

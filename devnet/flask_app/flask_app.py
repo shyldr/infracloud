@@ -11,6 +11,10 @@ from flask import Flask, render_template, request
 
 microweb_app = Flask(__name__)
 
+# Zichtbaar versienummer op de startpagina.
+# Demo "wijziging via GitHub uitrollen": verander dit in "Versie 2", commit + push, deploy.
+VERSIE = "Versie 1"
+
 # Standaardlocatie: Brussel (aan te passen via ?city=..&lat=..&lon=..)
 DEFAULT_CITY = os.environ.get("CITY", "Brussel")
 DEFAULT_LAT = float(os.environ.get("LAT", "50.8503"))
@@ -68,6 +72,7 @@ def main():
         datetime_now=datetime.datetime.now().strftime("%d/%m/%Y %H:%M:%S"),
         city=city, lat=lat, lon=lon,
         weather=get_weather(lat, lon),
+        versie=VERSIE,
     )
 
 
@@ -95,4 +100,6 @@ def health():
 
 
 if __name__ == "__main__":
-    microweb_app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5050)))
+    # 0.0.0.0 = luisteren op ALLE netwerkkaarten (nodig voor toegang van buitenaf en in een container).
+    # debug=False: geen reloader (die start een 2de proces, dan klopt het PID-bestand niet).
+    microweb_app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5050)), debug=False)

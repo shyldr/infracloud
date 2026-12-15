@@ -8,7 +8,13 @@
 #       last_login, num_logins) en pagina om het wachtwoord te wijzigen.
 #   TEST /delete/all            alle testrecords wissen
 #
-# Draait via HTTPS (self-signed "adhoc" certificaat) op poort 5555.
+# Draait via HTTP op poort 5051 (PORT=... om te wijzigen; SSL=adhoc voor HTTPS).
+#
+# Omgevingsvariabelen (niets geheims in git!):
+#   SECRET_KEY     sleutel om de sessie-cookie te ondertekenen
+#   DATABASE_PATH  pad naar de SQLite-database (standaard: data/users.db naast dit bestand)
+#                  venv  : ~/flask_data/login/users.db  (buiten de repo-map)
+#                  Docker: /app/data/users.db           (named volume flask_login_data)
 import datetime
 import hashlib
 import hmac
@@ -21,12 +27,13 @@ from flask import (Flask, flash, redirect, render_template, request, session,
                    url_for)
 
 app = Flask(__name__)
+# Zonder SECRET_KEY: willekeurige sleutel (werkt, maar na een herstart is iedereen uitgelogd).
 app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DB_NAME = os.environ.get("DB_PATH", os.path.join(BASE_DIR, "data", "user.db"))
+DB_NAME = os.environ.get("DATABASE_PATH", os.path.join(BASE_DIR, "data", "users.db"))
 PBKDF2_ITERATIONS = 200_000
 
 
@@ -292,6 +299,8 @@ init_db()
 # MAIN
 # --------------------------------------------------
 if __name__ == "__main__":
-    # SSL=off om zonder HTTPS te draaien (bv. achter een reverse proxy)
-    ssl = None if os.environ.get("SSL", "adhoc") == "off" else "adhoc"
-    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5555)), ssl_context=ssl)
+    # Standaard gewone HTTP. SSL=adhoc => HTTPS met self-signed certificaat (zoals Lab 6.5.10).
+    ssl = "adhoc" if os.environ.get("SSL") == "adhoc" else None
+    # 0.0.0.0 = luisteren op alle netwerkkaarten; debug=False (geen reloader => PID klopt).
+    print(f"Database: {DB_NAME}", flush=True)
+    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5051)), ssl_context=ssl, debug=False)

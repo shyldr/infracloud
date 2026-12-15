@@ -1,24 +1,31 @@
-# Docker image voor flask_app_login (HTTPS op 5555)
-# Bouwen:  docker build -t flask_app_login:latest .
-# Starten: docker run -d -p 5555:5555 -v login_data:/home/flask_app_login/data --name flask_app_login flask_app_login:latest
+# Dockerfile voor flask_app_login (signup/login met SQLite-database)
+# Waar: wordt gebouwd op de CML-server (of LABVM) door labvm/deploy_docker.sh
+# Manueel bouwen : sudo docker build -t flask-app-login-image .
+# Manueel starten: sudo docker run -d --name flask-app-login -p 5051:5051 \
+#                    -v flask_login_data:/app/data --env-file ~/flask_data/secret.env flask-app-login-image
+
+# Basis-image: Debian "slim" met Python 3.12 (sqlite3 zit in Python zelf, het sqlite3-programma niet)
 FROM python:3.12-slim
 
-ENV PYTHONUNBUFFERED=1 \
-    DB_PATH=/home/flask_app_login/data/user.db
-WORKDIR /home/flask_app_login
+# Werkmap in de container
+WORKDIR /app
 
+# Eerst alleen requirements.txt => deze laag blijft gecachet zolang de pakketten niet wijzigen
 COPY requirements.txt .
+# Pakketten installeren zonder pip-cache (kleiner image)
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY ./static    ./static/
-COPY ./templates ./templates/
-COPY ./flask_app_login.py .
+# Daarna de code; .dockerignore zorgt dat data/, *.db en .env NIET in het image komen
+COPY . .
 
-# Niet als root draaien; data-map voor de SQLite-database (volume)
-RUN useradd --create-home appuser && mkdir -p data && chown appuser data
-USER appuser
-VOLUME ["/home/flask_app_login/data"]
+# Logs meteen zichtbaar in "docker logs" (geen output-buffer)
+ENV PYTHONUNBUFFERED=1
+# Database in /app/data: daar mounten we het named volume flask_login_data (-v flask_login_data:/app/data)
+# zodat de accounts een nieuwe container overleven.
+ENV DATABASE_PATH=/app/data/users.db
 
-EXPOSE 5555
-HEALTHCHECK CMD python -c "import ssl,urllib.request; urllib.request.urlopen('https://127.0.0.1:5555/health', context=ssl._create_unverified_context())" || exit 1
+# Documentatie: de app luistert in de container op poort 5051 (pas "-p" maakt hem bereikbaar)
+EXPOSE 5051
+
+# Startcommando van de container
 CMD ["python", "flask_app_login.py"]

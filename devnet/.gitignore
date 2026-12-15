@@ -1,7 +1,12 @@
+# .gitignore = wat NIET in git (en dus niet op GitHub) komt.
+# Data en geheimen horen niet in de broncode; venvs en logs worden op elke machine opnieuw gemaakt.
+*.db
+data/
 venv/
 .venv/
 __pycache__/
 *.pyc
-data/
-*.db
+*.log
+*.pid
 .env
+*.env
