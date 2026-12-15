@@ -30,8 +30,13 @@ titel "2) Laatste versie ophalen ($REPO_URL, branch $BRANCH)"
 haal_code
 
 titel "3) Images bouwen"
-op_server "cd ~/$APPS_DIR/flask_app && sudo docker build $DOCKER_BUILD_OPTS -t $IMG_APP ."
-op_server "cd ~/$APPS_DIR/flask_app_login && sudo docker build $DOCKER_BUILD_OPTS -t $IMG_LOGIN ."
+# Vangnet: geeft Docker Hub "429 Too Many Requests" (te veel downloads vanaf hetzelfde IP),
+# dan opnieuw bouwen met de klassieke builder (DOCKER_BUILDKIT=0). Die gebruikt het
+# basis-image python:3.12-slim dat al lokaal staat, zonder Docker Hub te contacteren.
+for APP in flask_app flask_app_login; do
+  [ "$APP" = flask_app ] && IMG=$IMG_APP || IMG=$IMG_LOGIN
+  op_server "cd ~/$APPS_DIR/$APP && (sudo docker build $DOCKER_BUILD_OPTS -t $IMG . || sudo DOCKER_BUILDKIT=0 docker build $DOCKER_BUILD_OPTS -t $IMG .)"
+done
 op_server "sudo docker images | grep -E 'REPOSITORY|flask-app'"
 
 titel "4) venv-apps stoppen (zelfde poorten)"
