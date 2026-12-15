@@ -1,0 +1,82 @@
+! =====================================================================
+! router-1_nat.txt — NAT/PAT-configuratie voor router-1 (Cisco IOS, CML)
+! Waar : op de ROUTER zelf (console in CML). Claude kan dit niet zelf uitvoeren.
+! Hoe  : regel per regel plakken in "configure terminal".
+!        Regels die met ! beginnen zijn commentaar (IOS negeert ze).
+!
+! Invulvelden (pas aan als jouw lab anders is):
+!   <<BUITEN>>  = Ethernet0/0   (naar de External Connector / buitenwereld)
+!   <<BINNEN>>  = Ethernet0/1   (naar de switch met de Linux-server)
+!   intern netwerk 10.123.0.0/24, server 10.123.0.254
+!   <<EXTERN_IP>> = IP-adres van Ethernet0/0 (zie "show ip interface brief")
+!
+! Netwerkschema:
+!   externe client --> [Eth0/0 router-1 Eth0/1] --> switch --> server 10.123.0.254
+!                      outside          inside
+!   http://<<EXTERN_IP>>:50505  --Static PAT-->  10.123.0.254:5050  (flask_app)
+!   http://<<EXTERN_IP>>:50506  --Static PAT-->  10.123.0.254:5051  (flask_app_login)
+! =====================================================================
+
+enable
+configure terminal
+
+! --- 1. Welke interface is binnen, welke is buiten? ---------------------
+! "ip nat outside": de kant van de buitenwereld (publiek/extern adres)
+interface Ethernet0/0
+ ip nat outside
+ exit
+! "ip nat inside": de kant van het interne netwerk 10.123.0.0/24
+interface Ethernet0/1
+ ip nat inside
+ exit
+
+! --- 2. Dynamic NAT/PAT (overload): de server krijgt internet ----------
+! access-list 1 = WELKE bronadressen vertaald mogen worden: heel 10.123.0.0/24
+! (0.0.0.255 is een wildcard-masker: de laatste byte mag alles zijn)
+access-list 1 permit 10.123.0.0 0.0.0.255
+! Vertaal die bronadressen naar het IP van Ethernet0/0.
+! "overload" = PAT: veel interne toestellen delen 1 extern IP; de router houdt
+! ze uit elkaar met verschillende bronpoorten. Nodig voor apt, pip, git clone, docker pull.
+ip nat inside source list 1 interface Ethernet0/0 overload
+
+! --- 3. Static PAT (port forwarding): de apps zijn van buitenaf bereikbaar
+! Verkeer dat binnenkomt op <<EXTERN_IP>>:50505 gaat naar 10.123.0.254:5050.
+! Extern 50505 i.p.v. 5050, omdat 5050 aan de buitenkant in CML al gereserveerd is.
+ip nat inside source static tcp 10.123.0.254 5050 interface Ethernet0/0 50505
+! Verkeer op <<EXTERN_IP>>:50506 gaat naar 10.123.0.254:5051 (login-app).
+ip nat inside source static tcp 10.123.0.254 5051 interface Ethernet0/0 50506
+
+! (Optioneel) SSH van buitenaf naar de server, alleen als LABVM de server niet
+! rechtstreeks bereikt:  ssh -p 2222 cisco@<<EXTERN_IP>>
+! ip nat inside source static tcp 10.123.0.254 22 interface Ethernet0/0 2222
+
+end
+! Configuratie bewaren (anders kwijt na een herstart van de router)
+write memory
+
+! =====================================================================
+! CONTROLECOMMANDO'S (in privileged EXEC, dus na "enable", niet in config-modus)
+! =====================================================================
+! show ip interface brief
+!     => welke interfaces "up/up" zijn en welk IP Eth0/0 heeft (= <<EXTERN_IP>>)
+! show ip route
+!     => moet een default route hebben (S* of "Gateway of last resort") naar buiten,
+!        anders geraakt de server niet op internet
+! show running-config | include nat
+!     => toont alle NAT-regels en de "ip nat inside/outside"-interfaces
+! show ip nat translations
+!     => vertaaltabel. Je ziet:
+!        - 2 vaste regels (tcp <<EXTERN_IP>>:50505  10.123.0.254:5050 ...) = Static PAT
+!        - tijdelijke regels (bv. tcp/udp/icmp) zodra de server naar buiten gaat
+!          (bv. "ping 8.8.8.8" of "curl -I https://github.com" op de server) = PAT overload
+!        Kolommen: Inside global | Inside local | Outside local | Outside global
+!          Inside local  = intern adres:poort (10.123.0.254:5050)
+!          Inside global = hoe dat er buiten uitziet (<<EXTERN_IP>>:50505)
+! show ip nat statistics
+!     => aantal vertalingen, hits/misses, welke interfaces inside/outside zijn
+! clear ip nat translation *
+!     => (optioneel) dynamische vertalingen leegmaken om een nieuwe test te zien
+!
+! Server-kant (Linux) moet hebben: default gateway = IP van Eth0/1 (bv. 10.123.0.1)
+! en een DNS-server (bv. 8.8.8.8). Controleren op de server met:
+!   ip a ; ip route ; resolvectl status | grep "DNS Servers" ; ping -c 3 8.8.8.8 ; curl -I https://github.com

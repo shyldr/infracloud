@@ -27,9 +27,9 @@ ENV PYTHONUNBUFFERED=1
 # EXPOSE opent zelf NIETS naar buiten; dat doet pas "docker run -p 5050:5050".
 EXPOSE 5050
 
-# Commando dat start wanneer de container start (niet tijdens het bouwen)
 # "docker stop" stuurt standaard SIGTERM; Python als PID 1 negeert dat => na 10 s SIGKILL (exitcode 137).
 # SIGINT (= Ctrl+C) stopt Flask meteen en netjes (exitcode 0).
 STOPSIGNAL SIGINT
 
+# Commando dat start wanneer de container start (niet tijdens het bouwen)
 CMD ["python", "flask_app.py"]
