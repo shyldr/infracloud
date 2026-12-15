@@ -15,7 +15,8 @@ set -e
 APP="$1"
 APPS_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 case "$APP" in
-  flask_app|flask_app_login) ;;
+  flask_app)       PORT=5050 ;;
+  flask_app_login) PORT=5051 ;;
   *) echo "Gebruik: $0 flask_app|flask_app_login"; exit 1 ;;
 esac
 
@@ -25,6 +26,13 @@ cd "$APPS_DIR/$APP"
 if [ -f app.pid ] && kill -0 "$(cat app.pid)" 2>/dev/null; then
   echo "$APP draait al (PID $(cat app.pid))"
   exit 0
+fi
+
+# Is de poort al bezet door een ander programma (bv. een container of een manueel gestarte app)?
+if ss -lnt | grep -q ":$PORT "; then
+  echo "FOUT: poort $PORT is al in gebruik. Wie luistert er?"
+  sudo ss -lntp | grep ":$PORT "
+  exit 1
 fi
 
 if [ "$APP" = "flask_app_login" ]; then
