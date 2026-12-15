@@ -14,7 +14,8 @@ echo "server : $(op_server "git -C ~/$REPO_DIR log -1 --format='%H  %s'" 2>/dev/
 echo "GitHub : $(git ls-remote "$REPO_URL" "refs/heads/$BRANCH" | cut -f1)"
 
 titel "2. venv-processen (ps) en luisterende poorten (ss -lntp)"
-op_server "ps -eo pid,user,etime,cmd | grep -E '[f]lask_app(_login)?\.py' || echo '(geen venv-app actief)'"
+# [v] in het patroon: zo vindt grep zichzelf niet terug in de proceslijst
+op_server "ps -eo pid,user,etime,cmd | grep -E '[v]envs/flask_app(_login)?/bin/python' || echo '(geen venv-app actief)'"
 echo
 op_server "sudo ss -lntp | grep -E 'State|:($PORT_APP|$PORT_LOGIN) '"
 for APP in flask_app flask_app_login; do

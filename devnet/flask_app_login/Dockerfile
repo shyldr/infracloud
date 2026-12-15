@@ -28,4 +28,8 @@ ENV DATABASE_PATH=/app/data/users.db
 EXPOSE 5051
 
 # Startcommando van de container
+# "docker stop" stuurt standaard SIGTERM; Python als PID 1 negeert dat => na 10 s SIGKILL (exitcode 137).
+# SIGINT (= Ctrl+C) stopt Flask meteen en netjes (exitcode 0).
+STOPSIGNAL SIGINT
+
 CMD ["python", "flask_app_login.py"]

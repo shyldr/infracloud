@@ -28,4 +28,8 @@ ENV PYTHONUNBUFFERED=1
 EXPOSE 5050
 
 # Commando dat start wanneer de container start (niet tijdens het bouwen)
+# "docker stop" stuurt standaard SIGTERM; Python als PID 1 negeert dat => na 10 s SIGKILL (exitcode 137).
+# SIGINT (= Ctrl+C) stopt Flask meteen en netjes (exitcode 0).
+STOPSIGNAL SIGINT
+
 CMD ["python", "flask_app.py"]
